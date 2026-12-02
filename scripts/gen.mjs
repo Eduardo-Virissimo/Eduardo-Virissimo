@@ -510,7 +510,7 @@ linkCard("link-email", { title: "E-mail", sub: ["eduardoteixeiravirissimo", "@gm
   const ctx = new Map();
   const W = 1000;
   const areas = [
-    ["front-end", "monitor", [["JavaScript", "javascript"], ["HTML", "html"], ["CSS", "css"], ["React", "react"], ["Next.js", "nextjs"], ["Redux", "redux"], ["Tailwind", "tailwind"], ["Bootstrap", "bootstrap"], ["jQuery", "jquery"], ["Vite", "vite"]]],
+    ["front-end", "monitor", [["JavaScript", "javascript"], ["TypeScript", "typescript"], ["HTML", "html"], ["CSS", "css"], ["React", "react"], ["Next.js", "nextjs"], ["Redux", "redux"], ["Tailwind", "tailwind"], ["Bootstrap", "bootstrap"], ["jQuery", "jquery"], ["Vite", "vite"]]],
     ["back-end", "server", [["Node.js", "nodejs"], ["Express", "express"], ["PHP", "php"], ["Java", "java"], ["Spring Boot", "springboot"]]],
     ["banco de dados", "database", [["SQL", "sql"], ["MySQL", "mysql"], ["PostgreSQL", "postgresql"], ["SQLite", "sqlite"], ["MongoDB", "mongodb"], ["Redis", "redis"], ["Firebase", "firebase"], ["Supabase", "supabase"], ["Prisma", "prisma"]]],
     // A AWS não tem ícone no simple-icons (a Amazon pediu para tirar): vai a nuvem do Lucide.
