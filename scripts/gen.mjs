@@ -203,7 +203,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => 
  * sobe do pé do painel. A célula aqui tem 7 unidades: o README mostra o SVG de 1000 em ~850 px, então
  * na tela ela fica com os mesmos ~6 px do portfólio.
  */
-function pixelStrip({ id, w, rows, up = false, seed = 0, height }) {
+function pixelStrip({ id, w, rows, up = false, seed = 0, height, drips = {} }) {
   const CELL = 7, DOT = 6; // o portfólio usa 6 e 5 px
   const cols = Math.ceil(w / CELL);
   const BG = [11, 11, 14]; // C.col
@@ -247,7 +247,8 @@ function pixelStrip({ id, w, rows, up = false, seed = 0, height }) {
   for (let x = 0; x < cols; x++) {
     const wave = 0.5 + 0.15 * Math.sin(x * 0.045 + t * 0.35) + 0.12 * noise(x * 0.11 + t * 0.25) + 0.09 * noise(x * 0.37 - t * 0.6);
     const dripSeed = hash(x * 3.7 + seed);
-    const drip = dripSeed > 0.8 ? Math.max(0, Math.sin(t * (0.35 + dripSeed * 0.5) + x)) * 0.4 : 0;
+    // `drips` força uma coluna a pingar (coluna → fundura), para tapar buraco onde o acaso não pingou nada.
+    const drip = drips[x] ?? (dripSeed > 0.8 ? Math.max(0, Math.sin(t * (0.35 + dripSeed * 0.5) + x)) * 0.4 : 0);
     const d = Math.min(1, wave + drip) * rows;
     if (drip > 0.2) dripCols.push({ x, d });
     for (let y = 0; y < d; y++) {
@@ -322,7 +323,7 @@ function pixelStrip({ id, w, rows, up = false, seed = 0, height }) {
 // ======================================================================================
 {
   const W = 1000, H = 240; // a mesma altura do rodapé
-  const strip = pixelStrip({ id: "px", w: W, rows: 34, seed: 0, height: H });
+  const strip = pixelStrip({ id: "px", w: W, rows: 34, seed: 0, height: H, drips: { 50: 0.36 } });
   const body = `${panel(W, H)}
   <g clip-path="url(#hc)">${strip.svg}
   <g class="star">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${-i * 8}" y="${-i * 4}" width="6" height="6" rx="1" fill="#fff" opacity="${r(1 - i * 0.17)}"/>`).join("")}</g></g>`;
