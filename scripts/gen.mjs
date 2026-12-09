@@ -394,51 +394,51 @@ function spiral({ cx, cy, RX, RY, tilt, W, H, fade: [F0, F1] }) {
   const ctx = new Map();
   const W = 1000;
   const ROWS = 10, BAND = ROWS * 7; // a faixa de pixels: 70 de altura
-  const LW = 700; // coluna do texto
+  const LW = 724; // coluna do texto
   const TW = LW - PAD;
 
   // Título: "Oi! Eu sou o Eduardo".
-  const H = 320; // a altura que a bola precisa para caber inteira abaixo da faixa
-  let y = BAND + 48;
-  const HS = 42;
+  const H = 342; // a altura que a bola precisa para caber inteira abaixo da faixa
+  let y = BAND + 52;
+  const HS = 45;
   const hi1 = "Oi! Eu sou o ";
   let body = `<g class="in" ${delay(0.1)}>${SERIF.text(ctx, hi1, PAD, y, HS, { fill: C.dim })}${SERIF.text(ctx, "Eduardo", PAD + SERIF.width(hi1, HS), y, HS)}</g>`;
 
   // Quem eu sou e o que fiz, num parágrafo só.
-  y += 42;
+  y += 45;
   const intro = para(
     ctx,
     "Dev full stack de Florianópolis. Passei dois anos na {UDESC} criando e mantendo sistemas internos em {PHP} e {JavaScript}, do banco de dados até a tela.",
     PAD,
     y,
-    17.5,
+    18,
     TW,
     { lh: 1.6 },
   );
-  if (intro.height > 17.5 * 1.6 * 2 + 1) throw new Error("o parágrafo passou de duas linhas");
+  if (intro.height > 18 * 1.6 * 2 + 1) throw new Error("o parágrafo passou de duas linhas");
   body += `<g class="in" ${delay(0.2)}>${intro.svg}</g>`;
 
   // Formação: uma lista curta, como num currículo. O período numa coluna em mono, o curso ao lado
   // e a escola mais apagada; do mais recente para o mais antigo.
   let edu = "";
-  let ey = H - 80;
-  const YC = 92; // largura da coluna do período
+  let ey = H - 88;
+  const YC = 98; // largura da coluna do período
   for (const [when, name, where] of [
     ["agora", "Curso.dev", "Filipe Deschamps"],
     ["2024 – 2026", "Tecnólogo em Análise e Desenvolvimento de Sistemas", "SESI SENAI"],
     ["2022 – 2024", "Técnico em Desenvolvimento de Sistemas", "SESI SENAI"],
   ]) {
-    edu += MONO.text(ctx, when, PAD, ey, 11, { fill: C.mute });
-    edu += SANS.text(ctx, name, PAD + YC, ey, 13.5, { fill: C.dim });
-    edu += SANS.text(ctx, `· ${where}`, PAD + YC + SANS.width(name + " ", 13.5), ey, 12.5, { fill: C.mute });
-    ey += 23;
+    edu += MONO.text(ctx, when, PAD, ey, 11.5, { fill: C.mute });
+    edu += SANS.text(ctx, name, PAD + YC, ey, 14.5, { fill: C.dim });
+    edu += SANS.text(ctx, `· ${where}`, PAD + YC + SANS.width(name + " ", 14.5), ey, 13.5, { fill: C.mute });
+    ey += 25;
   }
   body += `<g class="in" ${delay(0.3)}>${edu}</g>`;
 
   // O redemoinho é o fundo da metade direita: enorme, cortado pelas bordas do painel, com a faixa
   // passando por cima.
   const SPIRAL = { cx: 790, cy: 172, RX: 380, RY: 225, tilt: -14 };
-  const bh = spiral({ ...SPIRAL, W, H, fade: [600, 830] });
+  const bh = spiral({ ...SPIRAL, W, H, fade: [620, 850] });
 
   const strip = pixelStrip({ id: "px", w: W, rows: ROWS, seed: 0, height: H, drips: { 50: 0.36 } });
   const star = [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${-i * 8}" y="${-i * 4}" width="6" height="6" rx="1" fill="#fff" opacity="${r(1 - i * 0.17)}"/>`).join("");
@@ -473,9 +473,9 @@ function spiral({ cx, cy, RX, RY, tilt, W, H, fade: [F0, F1] }) {
 // ======================================================================================
 function linkCard(name, { title, sub, icon, offset }) {
   const ctx = new Map();
-  const W = 333, H = 84;
+  const W = 333, H = 90;
   const CELL = 8, SIZE = 6;
-  const IS = 44, IX = 20, IY = (H - IS) / 2; // o quadrado do ícone
+  const IS = 46, IX = 21, IY = (H - IS) / 2; // o quadrado do ícone
   const AX = W - 34, AY = 13; // a seta, no canto de cima
   const ocx = AX + 9, ocy = AY + 9; // o centro dos anéis
   const T = 3.6, WAVE = 30, PHASES = 24, RMAX = 100, RMASK = 80;
@@ -509,8 +509,8 @@ function linkCard(name, { title, sub, icon, offset }) {
   body += icon.lucide ? lucide(icon.lucide, IX + IO, IY + IO, IK, C.text, 1.7) : brand(icon.brand, IX + IO, IY + IO, IK, C.text);
   body += lucide("arrow-up-right", AX, AY, 18, C.mute, 1.6);
   const tx = IX + IS + 16;
-  body += BOLD.text(ctx, title, tx, H / 2 - 9, 19.5);
-  sub.forEach((line, i) => (body += SANS.text(ctx, line, tx, H / 2 + 13 + i * 17, 13.5, { fill: C.mute })));
+  body += BOLD.text(ctx, title, tx, H / 2 - 9, 21);
+  sub.forEach((line, i) => (body += SANS.text(ctx, line, tx, H / 2 + 13 + i * 18, 14.5, { fill: C.mute })));
 
   // A máscara: o LED só aparece num anel em volta da seta (respiro colado nela, sumindo antes do texto).
   const defs = `<radialGradient id="fg" gradientUnits="userSpaceOnUse" cx="${ocx}" cy="${ocy}" r="${RMASK}"><stop offset=".3" stop-color="#000"/><stop offset=".42" stop-color="#fff"/><stop offset=".62" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
@@ -525,7 +525,7 @@ linkCard("link-email", { title: "E-mail", sub: ["eduardoteixeiravirissimo", "@gm
 // Stack (62%) e tocando agora (38%) lado a lado, com a mesma altura: assim o README inteiro cabe na
 // primeira tela do perfil, sem rolar.
 // ======================================================================================
-const ROW_H = 268; // altura da linha stack + música
+const ROW_H = 290; // altura da linha stack + música
 const STACK_W = 620, MUSIC_W = 380;
 
 // ---------- Stack: uma linha por área, só os ícones (o nome de cada um vai no texto alternativo) ----------
@@ -542,7 +542,7 @@ const STACK_W = 620, MUSIC_W = 380;
   // Cada área numa faixa da mesma altura, com um fio entre elas; os ícones em quadradinhos.
   // Como só cabem os ícones, um destaque passeia por eles, um de cada vez, e o nome do que está
   // aceso aparece embaixo do nome da área (no README não dá para passar o mouse num ícone só).
-  const BAND = (H - P * 2 + 12) / areas.length, TILE = 30, GAP = 4, CX0 = P + 130;
+  const BAND = (H - P * 2 + 12) / areas.length, TILE = 30, GAP = 3.3, CX0 = P + 138;
   const STEP = 1.6; // segundos que cada nome fica na tela
   let body = "", style = IN + `
     .nm { opacity: 0; animation-timing-function: linear; animation-iteration-count: infinite; }`;
@@ -552,11 +552,11 @@ const STACK_W = 620, MUSIC_W = 380;
     const N = items.length, cycle = N * STEP, lag = i * 0.4;
     counts.add(N);
     let row = i ? `<path d="M${P} ${r(top)} H${W - P}" stroke="${C.rule}" stroke-width="1.2"/>` : "";
-    row += lucide(areaIcon, P, mid - 17, 15, C.mute, 1.6);
-    row += SANS.text(ctx, area, P + 22, mid - 5, 14, { fill: C.dim });
+    row += lucide(areaIcon, P, mid - 18, 16, C.mute, 1.6);
+    row += SANS.text(ctx, area, P + 22, mid - 6, 15, { fill: C.dim });
     const anim = (j) => `style="animation-name:s${N};animation-duration:${r(cycle)}s;animation-delay:${r(lag + j * STEP - cycle)}s"`;
     items.forEach(([name], j) => {
-      row += `<g class="nm" ${anim(j)}>${SANS.text(ctx, name, P + 22, mid + 14, 13.5, { fill: C.text })}</g>`;
+      row += `<g class="nm" ${anim(j)}>${SANS.text(ctx, name, P + 22, mid + 15, 14.5, { fill: C.text })}</g>`;
     });
     items.forEach(([name, icon], j) => {
       const x = CX0 + j * (TILE + GAP), y = mid - TILE / 2;
@@ -594,29 +594,29 @@ const STACK_W = 620, MUSIC_W = 380;
   const SONG = { title: "Sour Girl", artist: "Stone Temple Pilots", album: "No. 4 · 1999", len: 256, at: 72 }; // 4:16, começa em 1:12
   const mmss = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 
-  const CS = 112, CX = P, CY = P; // a capa
+  const CS = 124, CX = P, CY = P; // a capa
   const capa = `<clipPath id="capa"><rect x="${CX}" y="${CY}" width="${CS}" height="${CS}" rx="4"/></clipPath>
   <image href="${embed("capa.jpg", "jpeg")}" x="${CX}" y="${CY}" width="${CS}" height="${CS}" preserveAspectRatio="xMidYMid slice" clip-path="url(#capa)"/>
   <rect x="${CX + 0.6}" y="${CY + 0.6}" width="${CS - 1.2}" height="${CS - 1.2}" rx="3.5" fill="none" stroke="${C.line}" stroke-width="1.2"/>`;
 
   // ---- título, artista, disco ----
   const TX = CX + CS + 18;
-  let info = SERIF.text(ctx, SONG.title, TX, CY + 30, 32);
-  info += SANS.text(ctx, SONG.artist, TX, CY + 54, 15, { fill: C.dim });
-  info += MONO.text(ctx, SONG.album, TX, CY + 72, 11, { fill: C.mute });
+  let info = SERIF.text(ctx, SONG.title, TX, CY + 33, 35);
+  info += SANS.text(ctx, SONG.artist, TX, CY + 59, 16, { fill: C.dim });
+  info += MONO.text(ctx, SONG.album, TX, CY + 79, 12, { fill: C.mute });
 
   // ---- progresso: uma fileira de LEDs acesa até o ponto da música, andando junto com ela ----
-  const PBX = TX, PBW = W - P - TX, PBY = CY + 90, PB = 5, PBP = 7;
+  const PBX = TX, PBW = W - P - TX, PBY = CY + 98, PB = 5, PBP = 7;
   const NPB = Math.floor((PBW + PBP - PB) / PBP);
   const pbw = NPB * PBP - (PBP - PB);
   let prog = `<rect x="${PBX}" y="${PBY}" width="${pbw}" height="${PB}" fill="url(#pg)"/>`;
   prog += `<rect class="pcv" x="${PBX}" y="${PBY}" width="${pbw}" height="${PB}" fill="#18181d"/>`;
   for (let i = 1; i < NPB; i++) prog += `<rect x="${PBX + i * PBP - (PBP - PB)}" y="${PBY}" width="${PBP - PB}" height="${PB}" fill="${C.col}"/>`;
   // m:ss contando: cada dígito é uma fita vertical que sobe um número por vez, numa janelinha.
-  const ty = CY + CS, size = 11, adv = MONO.width("0", size), step = 13;
+  const ty = CY + CS, size = 12, adv = MONO.width("0", size), step = 14;
   const tape = (cls, digits, cx) =>
     `<g clip-path="url(#clk)"><g class="${cls}">${digits.map((d, i) => MONO.text(ctx, String(d), cx, ty + i * step, size, { fill: C.mute })).join("")}</g></g>`;
-  prog += `<clipPath id="clk"><rect x="${PBX - 1}" y="${ty - 10.5}" width="${r(adv * 4 + 2)}" height="13"/></clipPath>`;
+  prog += `<clipPath id="clk"><rect x="${PBX - 1}" y="${ty - 11.5}" width="${r(adv * 4 + 2)}" height="14"/></clipPath>`;
   prog += tape("dm", [0, 1, 2, 3, 4], PBX) + MONO.text(ctx, ":", PBX + adv, ty, size, { fill: C.mute });
   prog += tape("dt", [0, 1, 2, 3, 4, 5], PBX + adv * 2) + tape("du", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], PBX + adv * 3);
   prog += MONO.text(ctx, mmss(SONG.len), PBX + pbw, ty, size, { fill: C.mute, anchor: "end" });
@@ -699,7 +699,7 @@ const STACK_W = 620, MUSIC_W = 380;
   for (const [b, label] of [[0, "60"], [6, "250"], [11, "1k"], [16, "4k"], [21, "16k"]]) {
     const cx = barX(b) + BARW / 2;
     axis += `<path d="M${r(cx)} ${base + 5.5} V${base + 9}" stroke="${C.strong}" stroke-width="1"/>`;
-    axis += MONO.text(ctx, label, cx, base + 22, 10.5, { fill: C.mute, anchor: "middle" });
+    axis += MONO.text(ctx, label, cx, base + 23, 11, { fill: C.mute, anchor: "middle" });
   }
 
   const body = `${panel(W, H)}
@@ -734,12 +734,12 @@ const STACK_W = 620, MUSIC_W = 380;
 // ======================================================================================
 {
   const ctx = new Map();
-  const W = 1000, H = 84;
+  const W = 1000, H = 90;
   const strip = pixelStrip({ id: "pf", w: W, rows: 6, up: true, seed: 400, height: H });
-  const SY = 44, sx = PAD + 22;
+  const SY = 47, sx = PAD + 22;
   let body = `${panel(W, H)}<g clip-path="url(#fc)">${strip.svg}</g>`;
   body += SANS.text(ctx, "©", PAD, SY - 4, 15, { fill: C.mute });
-  body += `<g transform="rotate(-3 ${sx} ${SY - 10})">${HAND.text(ctx, "Eduardo Viríssimo", sx, SY, 28, { fill: C.dim })}</g>`;
+  body += `<g transform="rotate(-3 ${sx} ${SY - 10})">${HAND.text(ctx, "Eduardo Viríssimo", sx, SY, 30, { fill: C.dim })}</g>`;
   write("panel-footer", W, H, {
     label: "© Eduardo Viríssimo.",
     body,
