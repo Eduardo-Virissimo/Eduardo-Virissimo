@@ -2,9 +2,9 @@
 // com cara própria: um redemoinho de LED ao lado do "Sobre mim", links com anéis de LED saindo da
 // seta, a stack numa tabela por área e o "Tocando agora" com a capa do disco e um espectro de LED.
 //
-// Ordem (larguras em 1000): topo 100 · sobre 66 + redemoinho 34 · três links de 33 · stack 100 ·
-// tocando agora 100 · rodapé 100. Quem eu sou, onde me achar, o que eu uso, o que estou ouvindo.
-// Painéis lado a lado têm a mesma altura.
+// Ordem (larguras em 1000): topo com sobre mim e redemoinho 100 · três links de 33 · stack 62 +
+// tocando agora 38 · rodapé 100. Quem eu sou, onde me achar, o que eu uso, o que estou ouvindo.
+// Tudo baixo e lado a lado, para o README inteiro caber na primeira tela do perfil, sem rolar.
 //
 // Todo o texto vira contorno (scripts/glyphs-*.json, gerados por build-glyphs.mjs), então o README
 // renderiza igual em qualquer máquina. A capa vai embutida (data URI): o GitHub não deixa um SVG
@@ -109,7 +109,7 @@ function para(ctx, text, x, y, size, maxW, { font = SANS, fill = C.dim, hi = C.t
     lines.at(-1).push(word);
     lineW += ww;
   }
-  let svg = "";
+  let svg = "", endX = x;
   lines.forEach((line, li) => {
     let cx = x;
     const by = y + li * size * lh;
@@ -117,8 +117,9 @@ function para(ctx, text, x, y, size, maxW, { font = SANS, fill = C.dim, hi = C.t
       if (!space(word.w)) svg += font.text(ctx, word.w, cx, by, size, { fill: word.hi ? hi : fill });
       cx += font.width(word.w, size);
     }
+    endX = cx;
   });
-  return { svg, height: lines.length * size * lh };
+  return { svg, height: lines.length * size * lh, endX, endY: y + (lines.length - 1) * size * lh };
 }
 
 // ---------- ícones (os mesmos do portfólio: Lucide nos títulos, simple-icons nas ferramentas) ----------
@@ -137,8 +138,8 @@ function brand(name, x, y, size, color = C.dim) {
 // ---------- peças comuns ----------
 /** O painel: a "coluna" escura do portfólio, com a borda fina. */
 const panel = (w, h, fill = C.col, stroke = C.border) =>
-  `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="18" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
-const clipPanel = (id, w, h) => `<clipPath id="${id}"><rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="18"/></clipPath>`;
+  `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+const clipPanel = (id, w, h) => `<clipPath id="${id}"><rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="8"/></clipPath>`;
 
 /** Título de seção: ícone, nome e um dado curto à direita (como no portfólio). */
 function head(ctx, w, y, icon, title, aside) {
@@ -319,133 +320,150 @@ function pixelStrip({ id, w, rows, up = false, seed = 0, height, drips = {} }) {
 
 
 // ======================================================================================
-// Topo: só a faixa de pixels escorrendo, com a estrela cadente. Sem texto.
+// Topo (100%): a faixa de pixels escorrendo com a estrela cadente, o "Sobre mim" à esquerda e, no
+// fundo do painel à direita, o redemoinho de LED, solto e sem moldura, como um buraco negro puxando
+// tudo. Um painel só, para o começo do README caber numa olhada.
 // ======================================================================================
-{
-  const W = 1000, H = 240; // a mesma altura do rodapé
-  const strip = pixelStrip({ id: "px", w: W, rows: 34, seed: 0, height: H, drips: { 50: 0.36 } });
-  const body = `${panel(W, H)}
-  <g clip-path="url(#hc)">${strip.svg}
-  <g class="star">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${-i * 8}" y="${-i * 4}" width="6" height="6" rx="1" fill="#fff" opacity="${r(1 - i * 0.17)}"/>`).join("")}</g></g>`;
-  write("panel-hero", W, H, {
-    label: "",
-    body,
-    ctx: new Map(),
-    defs: clipPanel("hc", W, H) + strip.defs,
-    style:
-      strip.style +
-      `
-    /* Estrela cadente: atravessa o topo em diagonal de vez em quando. */
-    .star { opacity: 0; animation: star 11s linear 2.5s infinite; }
-    @keyframes star { 0% { opacity: 0; transform: translate(120px, 20px); } 1% { opacity: 1; } 9% { opacity: 1; } 12%, 100% { opacity: 0; transform: translate(${W - 140}px, ${H - 30}px); } }`,
-  });
-}
 
-// ======================================================================================
-// Sobre mim (66%): o "Oi!", duas frases diretas e a formação.
-// ======================================================================================
-let ABOUT_H;
-{
-  const ctx = new Map();
-  const W = 660, TW = W - PAD * 2;
-  let y = 72;
-  let body = head(ctx, W, y, "user-round", "Sobre mim");
-  y += 62;
-  body += `<g class="in" ${delay(0.1)}>${SERIF.text(ctx, "Oi!", PAD, y, 44)}</g>`;
-  y += 46;
-  // Curto de propósito: quem eu sou e o que fiz. A stack inteira está no painel de baixo.
-  const intro = para(
-    ctx,
-    "Sou o Eduardo, dev full stack de Florianópolis. Passei dois anos na {UDESC} criando e mantendo sistemas internos em {PHP} e {JavaScript}, do banco de dados até a tela.",
-    PAD,
-    y + 6,
-    18,
-    TW,
-    { lh: 1.55 },
-  );
-  body += `<g class="in" ${delay(0.2)}>${intro.svg}</g>`;
-  y += 6 + intro.height + 30;
-  let edu = BOLD.text(ctx, "Formação", PAD, y, 16.5);
-  y += 14;
-  for (const [name, meta] of [
-    ["Tecnólogo em Análise e Desenvolvimento de Sistemas", "SESI SENAI · 2024 – 2026"],
-    ["Técnico em Desenvolvimento de Sistemas", "SESI SENAI · 2022 – 2024"],
-    ["Curso.dev", "Filipe Deschamps · em andamento"],
-  ]) {
-    edu += `<path d="M${PAD} ${y} H${W - PAD}" stroke="${C.rule}" stroke-width="1.2"/>`;
-    edu += SANS.text(ctx, name, PAD, y + 26, 15, { fill: C.text });
-    edu += SANS.text(ctx, meta, W - PAD, y + 26, 13.5, { fill: C.mute, anchor: "end" });
-    y += 40;
-  }
-  body += `<g class="in" ${delay(0.3)}>${edu}</g>`;
-  const H = Math.round(y + 20);
-  ABOUT_H = H;
-  write("panel-about", W, H, {
-    label: "Sobre mim. Oi! Sou o Eduardo, dev full stack de Florianópolis. Passei dois anos na UDESC criando e mantendo sistemas internos em PHP e JavaScript. Formação: Tecnólogo em ADS (SESI SENAI, 2024 a 2026), Técnico em Desenvolvimento de Sistemas (SESI SENAI, 2022 a 2024), Curso.dev (em andamento).",
-    body: panel(W, H) + body,
-    ctx,
-    style: IN + TWINKLE,
-  });
-}
-
-// ======================================================================================
-// Redemoinho (34%, à direita do "Sobre mim"): um painel de LED com os pixels cinza da faixa do topo e
-// um vórtice de dois braços girando e puxando para o centro, como um ralo. Cada LED acende quando
-// um braço passa por ele (a fase dele no redemoinho vira o atraso da animação), então os braços
-// têm a mesma espessura em toda parte e giram sem sair da grade. O miolo fica escuro, como um
-// buraco, e a borda vai apagando.
-// ======================================================================================
-{
-  const W = 340, H = ABOUT_H; // do lado do "Sobre mim", com a mesma altura
-  const CELL = 8, SIZE = 6;
-  const COLS = Math.floor((W - 16) / CELL), ROWS = Math.floor((H - 16) / CELL);
-  const GX0 = (W - COLS * CELL) / 2, GY0 = (H - ROWS * CELL) / 2;
-  const ccx = (COLS - 1) / 2, ccy = (ROWS - 1) / 2;
-  const RMAX = Math.min(COLS, ROWS) / 2; // raio útil, em células
-
-  const T = 3.2; // segundos para um braço dar a volta da fase
-  const PHASES = 32; // quantos atrasos diferentes (classes p0..p31)
-  const ARMS = 2;
-  const TWIST = 1.45; // quanto os braços se enrolam (espiral logarítmica)
-  // Faixas de raio: o brilho máximo de cada LED depende de onde ele está (buraco escuro no meio,
-  // mais claro no anel do meio, apagando na borda).
-  const BANDS = ["#3a3a42", "#77777a", "#c4c4c0", "#e9e9e4", "#c4c4c0", "#9a9a98", "#6a6a6e", "#3a3a42"];
+/**
+ * Redemoinho: um disco de LED inclinado, como uma galáxia vista de lado, com os pixels cinza da
+ * faixa do topo e três braços girando e puxando para o centro. Cada LED acende quando um braço passa
+ * por ele (a fase dele no redemoinho vira o atraso da animação), e as voltas de dentro giram mais
+ * rápido que as de fora, então os braços vão se enrolando. O miolo fica escuro, como um buraco; na
+ * borda os LEDs encolhem (o mesmo meio-tom da faixa) e somem no fundo do painel.
+ */
+function spiral({ cx, cy, RX, RY, tilt, W, H, fade: [F0, F1] }) {
+  const CELL = 7; // a mesma grade da faixa do topo, para os pixels das duas caírem nas mesmas casas
+  const PHASES = 32, ARMS = 3, TWIST = 1.3;
+  // Faixas de raio (0 = miolo, 7 = borda): o brilho máximo de cada LED e quanto a faixa leva para
+  // dar a volta. Buraco escuro no meio, mais claro no anel do meio, apagando na borda.
+  const BANDS = ["#3a3a42", "#8a8a8c", "#d4d4d0", "#eeeee9", "#d4d4d0", "#b4b4b0", "#8a8a8c", "#5e5e63"];
+  const SPIN = (b) => r(2 + b * 0.45);
+  const ca = Math.cos((tilt * Math.PI) / 180), sa = Math.sin((tilt * Math.PI) / 180);
+  const ext = Math.max(RX, RY) + CELL;
 
   let leds = "";
-  for (let gy = 0; gy < ROWS; gy++) {
-    for (let gx = 0; gx < COLS; gx++) {
-      const dx = gx - ccx, dy = gy - ccy;
-      const rho = Math.hypot(dx, dy);
-      const x = r(GX0 + gx * CELL + (CELL - SIZE) / 2), y = r(GY0 + gy * CELL + (CELL - SIZE) / 2);
-      // O buraco: no miolo, só LEDs apagados.
-      if (rho < 1.6 || rho > RMAX + 2) {
-        leds += `<rect x="${x}" y="${y}" width="${SIZE}" height="${SIZE}" rx="1"/>`;
+  for (let y = Math.max(0, Math.floor((cy - ext) / CELL) * CELL); y + CELL <= Math.min(H - 2, cy + ext); y += CELL) {
+    for (let x = Math.max(Math.ceil(F0 / CELL) * CELL, Math.floor((cx - ext) / CELL) * CELL); x + CELL <= Math.min(W - 2, cx + ext); x += CELL) {
+      const dx = x + CELL / 2 - cx, dy = y + CELL / 2 - cy;
+      // No plano do disco (desfazendo a inclinação e o achatamento).
+      const u = (dx * ca + dy * sa) / RX, v = (-dx * sa + dy * ca) / RY;
+      const q = Math.hypot(u, v); // 0 no centro, 1 na borda
+      if (q > 1) continue;
+      // Meio-tom: o LED encolhe perto da borda.
+      const size = Math.max(2, Math.round(6 - 4 * Math.max(0, (q - 0.55) / 0.45)));
+      const o = (CELL - size) / 2;
+      if (x % CELL) throw new Error("grade desalinhada");
+      const rect = (cls) => `<rect${cls ? ` class="${cls}"` : ""} x="${r(x + o)}" y="${r(y + o)}" width="${size}" height="${size}" rx="1"/>`;
+      if (q < 0.05) {
+        leds += rect(""); // o buraco: no miolo, só LEDs apagados
         continue;
       }
-      const th = Math.atan2(dy, dx);
-      // Fase no redemoinho (0..1): ao longo dos braços ela é constante; anda com o raio (log) e o ângulo.
-      let phase = (TWIST * Math.log(rho) - (ARMS * th) / (2 * Math.PI)) % 1;
+      const rho = q * (RX / CELL);
+      let phase = (TWIST * Math.log(rho) - (ARMS * Math.atan2(v, u)) / (2 * Math.PI)) % 1;
       if (phase < 0) phase += 1;
       const p = Math.floor(phase * PHASES) % PHASES;
-      const band = Math.min(BANDS.length - 1, Math.floor((rho / (RMAX + 2)) * BANDS.length));
-      leds += `<rect class="p${p} b${band}" x="${x}" y="${y}" width="${SIZE}" height="${SIZE}" rx="1"/>`;
+      const b = Math.min(BANDS.length - 1, Math.floor(q * BANDS.length));
+      leds += rect(`p${p} b${b}`);
     }
   }
 
   let style = `
-    /* O LED acende no tom da faixa dele quando o braço passa e vai apagando atrás. */
-    .v rect[class] { animation: arm ${T}s linear infinite; }
-    @keyframes arm { 0%, 10% { fill: var(--hi); } 26% { fill: var(--mid); } 44%, 100% { fill: #141418; } }`;
-  // Atrasos: o pico anda para dentro com o tempo (o redemoinho puxa para o centro).
-  for (let p = 0; p < PHASES; p++) style += `
-    .v rect.p${p} { animation-delay: -${r((((PHASES - p) % PHASES) / PHASES) * T * 100) / 100}s; }`;
-  BANDS.forEach((hi, b) => {
-    style += `\n    .b${b} { --hi: ${hi}; --mid: ${b === 0 || b === BANDS.length - 1 ? "#1f1f24" : "#2e2e34"}; }`;
-  });
+    /* O LED acende no tom da faixa dele quando o braço passa e vai apagando atrás; o atraso anda com
+       a fase, então o redemoinho gira e puxa para o centro, mais rápido por dentro. */
+    .v rect[class] { animation: arm var(--t) linear infinite; animation-delay: calc(var(--ph) * var(--t) * -1); }
+    @keyframes arm { 0%, 10% { fill: var(--hi); } 26% { fill: var(--mid); } 44%, 100% { fill: #121216; } }
+    .core { animation: core 4s ease-in-out infinite alternate; }
+    @keyframes core { from { opacity: .5; } }`;
+  for (let p = 0; p < PHASES; p++) style += `\n    .v .p${p} { --ph: ${r((((PHASES - p) % PHASES) / PHASES) * 1000) / 1000}; }`;
+  BANDS.forEach((hi, b) => (style += `\n    .v .b${b} { --hi: ${hi}; --mid: ${b === 0 || b === BANDS.length - 1 ? "#1f1f24" : "#2e2e34"}; --t: ${SPIN(b)}s; }`));
 
-  const body = `${panel(W, H)}
-  <g class="v" fill="#141418">${leds}</g>`;
-  write("panel-spiral", W, H, { label: "", body, ctx: new Map(), style, defs: "" });
+  // Sem moldura: o disco vai apagando na borda até virar o fundo do painel (a máscara segue a elipse)
+  // e, da direita para a esquerda, some quase todo antes de chegar atrás do texto.
+  const k = RY / RX;
+  const defs = `<radialGradient id="spf" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${RX}" gradientTransform="rotate(${tilt} ${cx} ${cy}) translate(${cx} ${cy}) scale(1 ${r(k * 1000) / 1000}) translate(${-cx} ${-cy})"><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <mask id="spm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#spf)"/></mask>
+  <linearGradient id="spx" gradientUnits="userSpaceOnUse" x1="${F0}" x2="${F1}" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  <mask id="spl" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#spx)"/></mask>
+  <radialGradient id="spc" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="70"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`;
+  const svg = `<circle class="core" cx="${cx}" cy="${cy}" r="70" fill="url(#spc)"/><g mask="url(#spl)"><g mask="url(#spm)"><g class="v" fill="#121216">${leds}</g></g></g>`;
+  return { svg, style, defs };
+}
+
+{
+  const ctx = new Map();
+  const W = 1000;
+  const ROWS = 10, BAND = ROWS * 7; // a faixa de pixels: 70 de altura
+  const LW = 660; // coluna do texto
+  const TW = LW - PAD;
+
+  // Título: "Oi! Eu sou o Eduardo".
+  const H = 300; // a altura que a bola precisa para caber inteira abaixo da faixa
+  let y = BAND + 44;
+  const HS = 38;
+  const hi1 = "Oi! Eu sou o ";
+  let body = `<g class="in" ${delay(0.1)}>${SERIF.text(ctx, hi1, PAD, y, HS, { fill: C.dim })}${SERIF.text(ctx, "Eduardo", PAD + SERIF.width(hi1, HS), y, HS)}</g>`;
+
+  // Quem eu sou e o que fiz, num parágrafo só.
+  y += 40;
+  const intro = para(
+    ctx,
+    "Dev full stack de Florianópolis. Passei dois anos na {UDESC} criando e mantendo sistemas internos em {PHP} e {JavaScript}, do banco de dados até a tela.",
+    PAD,
+    y,
+    16,
+    TW,
+    { lh: 1.6 },
+  );
+  if (intro.height > 16 * 1.6 * 2 + 1) throw new Error("o parágrafo passou de duas linhas");
+  body += `<g class="in" ${delay(0.2)}>${intro.svg}</g>`;
+
+  // Formação: uma lista curta, como num currículo. O período numa coluna em mono, o curso ao lado
+  // e a escola mais apagada; do mais recente para o mais antigo.
+  let edu = "";
+  let ey = H - 74;
+  const YC = 82; // largura da coluna do período
+  for (const [when, name, where] of [
+    ["agora", "Curso.dev", "Filipe Deschamps"],
+    ["2024 – 2026", "Tecnólogo em Análise e Desenvolvimento de Sistemas", "SESI SENAI"],
+    ["2022 – 2024", "Técnico em Desenvolvimento de Sistemas", "SESI SENAI"],
+  ]) {
+    edu += MONO.text(ctx, when, PAD, ey, 10, { fill: C.mute });
+    edu += SANS.text(ctx, name, PAD + YC, ey, 12.5, { fill: C.dim });
+    edu += SANS.text(ctx, `· ${where}`, PAD + YC + SANS.width(name + " ", 12.5), ey, 11.5, { fill: C.mute });
+    ey += 21;
+  }
+  body += `<g class="in" ${delay(0.3)}>${edu}</g>`;
+
+  // O redemoinho é o fundo da metade direita: enorme, cortado pelas bordas do painel, com a faixa
+  // passando por cima.
+  const SPIRAL = { cx: 790, cy: 172, RX: 380, RY: 225, tilt: -14 };
+  const bh = spiral({ ...SPIRAL, W, H, fade: [540, 790] });
+
+  const strip = pixelStrip({ id: "px", w: W, rows: ROWS, seed: 0, height: H, drips: { 50: 0.36 } });
+  const star = [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${-i * 8}" y="${-i * 4}" width="6" height="6" rx="1" fill="#fff" opacity="${r(1 - i * 0.17)}"/>`).join("");
+  write("panel-intro", W, H, {
+    label: "Sobre mim. Oi! Eu sou o Eduardo, dev full stack de Florianópolis. Passei dois anos na UDESC criando e mantendo sistemas internos em PHP e JavaScript, do banco de dados até a tela. Formação: Tecnólogo em ADS (SESI SENAI, 2024 a 2026), Técnico em Desenvolvimento de Sistemas (SESI SENAI, 2022 a 2024), Curso.dev (em andamento).",
+    body: `${panel(W, H)}
+  <g clip-path="url(#hc)"><g class="in">${bh.svg}</g><g mask="url(#hdm)">${strip.svg}<g class="star">${star}</g></g></g>
+  ${body}`,
+    ctx,
+    // A faixa fica inteira em cima do texto e some aos poucos ao entrar no contorno do redemoinho.
+    defs:
+      clipPanel("hc", W, H) +
+      strip.defs +
+      bh.defs +
+      `<radialGradient id="hdg" gradientUnits="userSpaceOnUse" cx="${SPIRAL.cx}" cy="${SPIRAL.cy}" r="${SPIRAL.RX}" gradientTransform="rotate(${SPIRAL.tilt} ${SPIRAL.cx} ${SPIRAL.cy}) translate(${SPIRAL.cx} ${SPIRAL.cy}) scale(1 ${r(SPIRAL.RY / SPIRAL.RX)}) translate(${-SPIRAL.cx} ${-SPIRAL.cy})"><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset=".86" stop-color="#fff" stop-opacity=".55"/><stop offset="1.05" stop-color="#fff"/></radialGradient>
+  <mask id="hdm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#hdg)"/></mask>`,
+    style:
+      IN +
+      strip.style +
+      bh.style +
+      `
+    /* Estrela cadente: atravessa a faixa do topo em diagonal de vez em quando. */
+    .star { opacity: 0; animation: star 11s linear 2.5s infinite; }
+    @keyframes star { 0% { opacity: 0; transform: translate(120px, 14px); } 1% { opacity: 1; } 9% { opacity: 1; } 12%, 100% { opacity: 0; transform: translate(${W - 140}px, ${BAND - 10}px); } }`,
+  });
 }
 
 // ======================================================================================
@@ -455,10 +473,10 @@ let ABOUT_H;
 // ======================================================================================
 function linkCard(name, { title, sub, icon, offset }) {
   const ctx = new Map();
-  const W = 333, H = 112;
+  const W = 333, H = 76;
   const CELL = 8, SIZE = 6;
-  const IS = 48, IX = 22, IY = (H - IS) / 2; // o quadrado do ícone
-  const AX = W - 40, AY = 22; // a seta, no canto de cima
+  const IS = 40, IX = 18, IY = (H - IS) / 2; // o quadrado do ícone
+  const AX = W - 34, AY = 13; // a seta, no canto de cima
   const ocx = AX + 9, ocy = AY + 9; // o centro dos anéis
   const T = 3.6, WAVE = 30, PHASES = 24, RMAX = 100, RMASK = 80;
   const BANDS = ["#77777a", "#5e5e63", "#4a4a50", "#3a3a40", "#2e2e34", "#25252b"];
@@ -484,10 +502,11 @@ function linkCard(name, { title, sub, icon, offset }) {
     .v rect.p${p} { animation-delay: -${r((((PHASES - p) / PHASES) * T + offset) % T)}s; }`;
   BANDS.forEach((hi, b) => (style += `\n    .b${b} { --hi: ${hi}; --mid: #1e1e23; }`));
 
-  let body = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="16" fill="${C.col}" stroke="${C.border}" stroke-width="1.5"/>`;
+  let body = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="8" fill="${C.col}" stroke="${C.border}" stroke-width="1.5"/>`;
   body += `<g mask="url(#fade)"><g class="v" fill="#131317">${leds}</g></g>`;
-  body += `<rect x="${IX}" y="${IY}" width="${IS}" height="${IS}" rx="13" fill="${C.chip}" stroke="${C.line}" stroke-width="1.2"/>`;
-  body += icon.lucide ? lucide(icon.lucide, IX + 13, IY + 13, 22, C.text, 1.7) : brand(icon.brand, IX + 13, IY + 13, 22, C.text);
+  body += `<rect x="${IX}" y="${IY}" width="${IS}" height="${IS}" rx="4" fill="${C.chip}" stroke="${C.line}" stroke-width="1.2"/>`;
+  const IK = 20, IO = (IS - IK) / 2; // o ícone, centrado no quadrado
+  body += icon.lucide ? lucide(icon.lucide, IX + IO, IY + IO, IK, C.text, 1.7) : brand(icon.brand, IX + IO, IY + IO, IK, C.text);
   body += lucide("arrow-up-right", AX, AY, 18, C.mute, 1.6);
   const tx = IX + IS + 16;
   body += BOLD.text(ctx, title, tx, H / 2 - 9, 18);
@@ -503,12 +522,16 @@ linkCard("link-linkedin", { title: "LinkedIn", sub: ["in/eduardo-teixeira-", "vi
 linkCard("link-email", { title: "E-mail", sub: ["eduardoteixeiravirissimo", "@gmail.com"], icon: { lucide: "mail" }, offset: 2.4 });
 
 // ======================================================================================
-// Stack (100%): uma tabela por área, como a formação do "Sobre mim". À esquerda o ícone e o nome
-// da área; à direita, cada tecnologia num chip com o ícone num quadradinho.
+// Stack (62%) e tocando agora (38%) lado a lado, com a mesma altura: assim o README inteiro cabe na
+// primeira tela do perfil, sem rolar.
 // ======================================================================================
+const ROW_H = 248; // altura da linha stack + música
+const STACK_W = 620, MUSIC_W = 380;
+
+// ---------- Stack: uma linha por área, só os ícones (o nome de cada um vai no texto alternativo) ----------
 {
   const ctx = new Map();
-  const W = 1000;
+  const W = STACK_W, H = ROW_H, P = 26;
   const areas = [
     ["front-end", "monitor", [["JavaScript", "javascript"], ["TypeScript", "typescript"], ["HTML", "html"], ["CSS", "css"], ["React", "react"], ["Next.js", "nextjs"], ["Redux", "redux"], ["Tailwind", "tailwind"], ["Bootstrap", "bootstrap"], ["jQuery", "jquery"], ["Vite", "vite"]]],
     ["back-end", "server", [["Node.js", "nodejs"], ["Express", "express"], ["PHP", "php"], ["Java", "java"], ["Spring Boot", "springboot"]]],
@@ -516,83 +539,84 @@ linkCard("link-email", { title: "E-mail", sub: ["eduardoteixeiravirissimo", "@gm
     // A AWS não tem ícone no simple-icons (a Amazon pediu para tirar): vai a nuvem do Lucide.
     ["ferramentas", "wrench", [["Git", "git"], ["GitLab", "gitlab"], ["npm", "npm"], ["Docker", "docker"], ["Linux", "linux"], ["Vercel", "vercel"], ["AWS", "lucide:cloud"], ["Postman", "postman"], ["Jest", "jest"], ["Figma", "figma"], ["Notion", "notion"], ["Trello", "trello"], ["Jira", "jira"]]],
   ];
-  const total = areas.reduce((a, [, , items]) => a + items.length, 0);
-  let body = head(ctx, W, 72, "code-xml", "Stack", `${total} tecnologias`);
-
-  // Os chips de uma área quebram linha quando não cabem; a linha da tabela cresce junto.
-  const Y0 = 112, PADY = 17, CHIP = 46, GAPX = 10, GAPY = 10, CX0 = 250, CX1 = W - PAD;
-  let top = Y0;
+  // Cada área numa faixa da mesma altura, com um fio entre elas; os ícones em quadradinhos.
+  // Como só cabem os ícones, um destaque passeia por eles, um de cada vez, e o nome do que está
+  // aceso aparece embaixo do nome da área (no README não dá para passar o mouse num ícone só).
+  const BAND = (H - P * 2 + 12) / areas.length, TILE = 30, GAP = 4, CX0 = P + 130;
+  const STEP = 1.6; // segundos que cada nome fica na tela
+  let body = "", style = IN + `
+    .nm { opacity: 0; animation-timing-function: linear; animation-iteration-count: infinite; }`;
+  const counts = new Set();
   areas.forEach(([area, areaIcon, items], i) => {
-    let row = `<path d="M${PAD} ${top} H${W - PAD}" stroke="${C.rule}" stroke-width="1.2"/>`;
-    const firstMid = top + PADY + CHIP / 2;
-    row += lucide(areaIcon, PAD, firstMid - 9, 18, C.mute, 1.6);
-    row += SANS.text(ctx, area, PAD + 34, firstMid + 5.5, 16, { fill: C.dim });
-    let x = CX0, y = top + PADY;
-    items.forEach(([name, icon], j) => {
-      const w = 52 + SANS.width(name, 15) + 18;
-      if (x + w > CX1) {
-        x = CX0;
-        y += CHIP + GAPY;
-      }
-      row += `<g class="in" ${delay(0.15 + i * 0.12 + j * 0.03)}>`;
-      row += `<rect x="${r(x)}" y="${y}" width="${r(w)}" height="${CHIP}" rx="13" fill="url(#chip)" stroke="${C.line}" stroke-width="1.2"/>`;
-      row += `<rect x="${r(x + 7)}" y="${y + 7}" width="32" height="32" rx="9" fill="#202026"/>`;
-      row += icon.startsWith("lucide:") ? lucide(icon.slice(7), x + 14, y + 14, 18, C.text, 1.8) : brand(icon, x + 14, y + 14, 18, C.text);
-      row += SANS.text(ctx, name, x + 52, y + CHIP / 2 + 5.5, 15, { fill: C.text });
-      row += "</g>";
-      x += w + GAPX;
+    const top = P - 6 + i * BAND, mid = top + BAND / 2;
+    const N = items.length, cycle = N * STEP, lag = i * 0.4;
+    counts.add(N);
+    let row = i ? `<path d="M${P} ${r(top)} H${W - P}" stroke="${C.rule}" stroke-width="1.2"/>` : "";
+    row += lucide(areaIcon, P, mid - 16, 14, C.mute, 1.6);
+    row += SANS.text(ctx, area, P + 22, mid - 4.5, 13, { fill: C.dim });
+    const anim = (j) => `style="animation-name:s${N};animation-duration:${r(cycle)}s;animation-delay:${r(lag + j * STEP - cycle)}s"`;
+    items.forEach(([name], j) => {
+      row += `<g class="nm" ${anim(j)}>${SANS.text(ctx, name, P + 22, mid + 13, 12.5, { fill: C.text })}</g>`;
     });
-    body += `<g class="in" ${delay(0.1 + i * 0.12)}>${row}</g>`;
-    top = y + CHIP + PADY;
+    items.forEach(([name, icon], j) => {
+      const x = CX0 + j * (TILE + GAP), y = mid - TILE / 2;
+      row += `<g class="in" ${delay(0.15 + i * 0.1 + j * 0.03)}>`;
+      row += `<rect x="${r(x)}" y="${r(y)}" width="${TILE}" height="${TILE}" rx="4" fill="url(#chip)" stroke="${C.line}" stroke-width="1.1"/>`;
+      const k = 16, o = (TILE - k) / 2;
+      row += icon.startsWith("lucide:") ? lucide(icon.slice(7), x + o, y + o, k, C.text, 1.8) : brand(icon, x + o, y + o, k, C.text);
+      row += `<rect class="nm" ${anim(j)} x="${r(x + 0.6)}" y="${r(y + 0.6)}" width="${TILE - 1.2}" height="${TILE - 1.2}" rx="3.5" fill="#fff" fill-opacity=".07" stroke="${C.text}" stroke-width="1.3"/>`;
+      row += "</g>";
+    });
+    body += `<g class="in" ${delay(0.1 + i * 0.1)}>${row}</g>`;
   });
-  const H = top + 34;
-  body += `<path d="M${PAD} ${top} H${W - PAD}" stroke="${C.rule}" stroke-width="1.2"/>`;
+  // Um keyframe por tamanho de área: aceso na fatia 1/N do ciclo, com um fade curto nas pontas.
+  for (const N of counts) {
+    const s = 100 / N, f = s * 0.1;
+    style += `
+    @keyframes s${N} { 0% { opacity: 0; } ${r(f)}%, ${r(s - f)}% { opacity: 1; } ${r(s)}%, 100% { opacity: 0; } }`;
+  }
   const label = areas.map(([area, , items]) => `${area[0].toUpperCase() + area.slice(1)}: ${items.map(([n]) => n).join(", ")}.`).join(" ");
 
   write("panel-stack", W, H, {
     label: `Stack. ${label}`,
     body: panel(W, H) + body,
     ctx,
-    defs: `<linearGradient id="chip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18181d"/><stop offset="1" stop-color="#111115"/></linearGradient>`,
-    style: IN,
+    defs: `<linearGradient id="chip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1a20"/><stop offset="1" stop-color="#111115"/></linearGradient>`,
+    style,
   });
 }
 
-// ======================================================================================
-// Tocando agora (100%, entre a stack e o rodapé). Nada de cartão de player: a capa do disco, o nome
-// da música em itálico (como o "Oi!"), uma barra de progresso de LED com o tempo contando e, à direita, um
-// analisador de espectro de LED.
-// ======================================================================================
+// ---------- Tocando agora: a capa, o nome da música em itálico (como o "Oi!"), uma barra de
+// progresso de LED com o tempo contando e, embaixo, um analisador de espectro de LED. ----------
 {
   const ctx = new Map();
-  const W = 1000;
-  const SONG = { title: "Be Yourself", artist: "Audioslave", album: "Out of Exile · 2005", len: 273, at: 72 }; // 4:33, começa em 1:12
-  const Y0 = 110; // topo do conteúdo, abaixo do título
+  const W = MUSIC_W, H = ROW_H, P = 24;
+  const SONG = { title: "Sour Girl", artist: "Stone Temple Pilots", album: "No. 4 · 1999", len: 256, at: 72 }; // 4:16, começa em 1:12
   const mmss = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 
-  const CS = 196, CX = PAD, CY = Y0; // a capa é um quadrado de CS; o espectro tem a mesma altura
-  const capa = `<clipPath id="capa"><rect x="${CX}" y="${CY}" width="${CS}" height="${CS}" rx="12"/></clipPath>
+  const CS = 100, CX = P, CY = P; // a capa
+  const capa = `<clipPath id="capa"><rect x="${CX}" y="${CY}" width="${CS}" height="${CS}" rx="4"/></clipPath>
   <image href="${embed("capa.jpg", "jpeg")}" x="${CX}" y="${CY}" width="${CS}" height="${CS}" preserveAspectRatio="xMidYMid slice" clip-path="url(#capa)"/>
-  <rect x="${CX + 0.6}" y="${CY + 0.6}" width="${CS - 1.2}" height="${CS - 1.2}" rx="11.5" fill="none" stroke="${C.line}" stroke-width="1.2"/>`;
+  <rect x="${CX + 0.6}" y="${CY + 0.6}" width="${CS - 1.2}" height="${CS - 1.2}" rx="3.5" fill="none" stroke="${C.line}" stroke-width="1.2"/>`;
 
   // ---- título, artista, disco ----
-  const TX = CX + CS + 36;
-  let info = SERIF.text(ctx, SONG.title, TX, Y0 + 40, 44);
-  info += SANS.text(ctx, SONG.artist, TX, Y0 + 72, 17, { fill: C.dim });
-  info += MONO.text(ctx, SONG.album, TX, Y0 + 96, 12, { fill: C.mute });
+  const TX = CX + CS + 18;
+  let info = SERIF.text(ctx, SONG.title, TX, CY + 28, 30);
+  info += SANS.text(ctx, SONG.artist, TX, CY + 50, 14, { fill: C.dim });
+  info += MONO.text(ctx, SONG.album, TX, CY + 67, 10, { fill: C.mute });
 
   // ---- progresso: uma fileira de LEDs acesa até o ponto da música, andando junto com ela ----
-  const PBX = TX, PBW = 520 - TX, PBY = Y0 + CS - 42, PB = 6, PBP = 8;
+  const PBX = TX, PBW = W - P - TX, PBY = CY + 80, PB = 5, PBP = 7;
   const NPB = Math.floor((PBW + PBP - PB) / PBP);
   const pbw = NPB * PBP - (PBP - PB);
   let prog = `<rect x="${PBX}" y="${PBY}" width="${pbw}" height="${PB}" fill="url(#pg)"/>`;
   prog += `<rect class="pcv" x="${PBX}" y="${PBY}" width="${pbw}" height="${PB}" fill="#18181d"/>`;
   for (let i = 1; i < NPB; i++) prog += `<rect x="${PBX + i * PBP - (PBP - PB)}" y="${PBY}" width="${PBP - PB}" height="${PB}" fill="${C.col}"/>`;
   // m:ss contando: cada dígito é uma fita vertical que sobe um número por vez, numa janelinha.
-  const ty = PBY + 30, size = 12, adv = MONO.width("0", size), step = 14;
+  const ty = CY + CS, size = 10, adv = MONO.width("0", size), step = 12;
   const tape = (cls, digits, cx) =>
     `<g clip-path="url(#clk)"><g class="${cls}">${digits.map((d, i) => MONO.text(ctx, String(d), cx, ty + i * step, size, { fill: C.mute })).join("")}</g></g>`;
-  prog += `<clipPath id="clk"><rect x="${PBX - 1}" y="${ty - 11}" width="${r(adv * 4 + 2)}" height="14"/></clipPath>`;
+  prog += `<clipPath id="clk"><rect x="${PBX - 1}" y="${ty - 9.5}" width="${r(adv * 4 + 2)}" height="12"/></clipPath>`;
   prog += tape("dm", [0, 1, 2, 3, 4], PBX) + MONO.text(ctx, ":", PBX + adv, ty, size, { fill: C.mute });
   prog += tape("dt", [0, 1, 2, 3, 4, 5], PBX + adv * 2) + tape("du", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], PBX + adv * 3);
   prog += MONO.text(ctx, mmss(SONG.len), PBX + pbw, ty, size, { fill: C.mute, anchor: "end" });
@@ -602,12 +626,12 @@ linkCard("link-email", { title: "E-mail", sub: ["eduardoteixeiravirissimo", "@gm
   // na altura absoluta, como num VU) e uma "tampa" apagada por cima que encolhe e cresce; uma grade
   // fixa da cor do painel recorta tudo em segmentos. O pico de cada barra segura um instante e desce
   // de segmento em segmento.
-  const GX = 568, GW = W - PAD - GX;
-  const SEG = 8, SEGH = 5;
-  const base = CY + CS;
-  const NSEG = Math.floor(CS / SEG);
+  const GX = P, GW = W - P * 2;
+  const SEG = 6, SEGH = 4;
+  const base = H - P - 22;
+  const NSEG = Math.floor((base - (CY + CS + 18)) / SEG);
   const top = base - NSEG * SEG;
-  const BARS = 22, BARW = 13;
+  const BARS = 22, BARW = 11;
   const gap = (GW - BARS * BARW) / (BARS - 1);
   const barX = (b) => GX + b * (BARW + gap);
   // A música: batidas a cada BEAT segundos; o bumbo pesa nos graves, o chimbal nos agudos.
@@ -639,13 +663,13 @@ linkCard("link-email", { title: "E-mail", sub: ["eduardoteixeiravirissimo", "@gm
     // Pico: vai ao topo da batida, segura e cai DROP segmentos até a próxima. Roda a volta até
     // repetir igual, para o 0% e o 100% baterem.
     const DROP = 2;
-    let Q = L[HITS - 1], P = [];
+    let Q = L[HITS - 1], Pk = [];
     for (let pass = 0; pass < 20; pass++) {
       let q = Q;
-      P = [];
+      Pk = [];
       for (let i = 0; i < HITS; i++) {
-        P.push(Math.max(L[i], q - 1));
-        q = Math.max(1, P[i] - DROP);
+        Pk.push(Math.max(L[i], q - 1));
+        q = Math.max(1, Pk[i] - DROP);
       }
       if (q === Q) break;
       Q = q;
@@ -654,10 +678,10 @@ linkCard("link-email", { title: "E-mail", sub: ["eduardoteixeiravirissimo", "@gm
     let pk = `0%{${peak(Q)}}`;
     for (let i = 0; i < HITS; i++) {
       const t = i * BEAT;
-      if (i) pk += `${pct(t)}{${peak(Math.max(1, P[i - 1] - DROP))}}`;
-      pk += `${pct(t + 0.05)}{${peak(P[i])}}`;
-      const drop = P[i] - Math.max(1, P[i] - DROP);
-      pk += `${pct(t + 0.25)}{${peak(P[i])}${drop ? `;animation-timing-function:steps(${drop},end)` : ""}}`;
+      if (i) pk += `${pct(t)}{${peak(Math.max(1, Pk[i - 1] - DROP))}}`;
+      pk += `${pct(t + 0.05)}{${peak(Pk[i])}}`;
+      const drop = Pk[i] - Math.max(1, Pk[i] - DROP);
+      pk += `${pct(t + 0.25)}{${peak(Pk[i])}${drop ? `;animation-timing-function:steps(${drop},end)` : ""}}`;
     }
     pk += `100%{${peak(Q)}}`;
     anim += `
@@ -671,16 +695,14 @@ linkCard("link-email", { title: "E-mail", sub: ["eduardoteixeiravirissimo", "@gm
   }
   for (let k = 0; k < NSEG; k++) grid += `<rect x="${GX}" y="${base - (k + 1) * SEG}" width="${GW}" height="${SEG - SEGH}"/>`;
   // O eixo de frequência embaixo (as marcas caem no meio das barras).
-  let axis = `<path d="M${GX} ${base + 7.5} H${GX + GW}" stroke="${C.line}" stroke-width="1"/>`;
+  let axis = `<path d="M${GX} ${base + 5.5} H${GX + GW}" stroke="${C.line}" stroke-width="1"/>`;
   for (const [b, label] of [[0, "60"], [6, "250"], [11, "1k"], [16, "4k"], [21, "16k"]]) {
     const cx = barX(b) + BARW / 2;
-    axis += `<path d="M${r(cx)} ${base + 7.5} V${base + 11.5}" stroke="${C.strong}" stroke-width="1"/>`;
-    axis += MONO.text(ctx, label, cx, base + 26, 11, { fill: C.mute, anchor: "middle" });
+    axis += `<path d="M${r(cx)} ${base + 5.5} V${base + 9}" stroke="${C.strong}" stroke-width="1"/>`;
+    axis += MONO.text(ctx, label, cx, base + 21, 9.5, { fill: C.mute, anchor: "middle" });
   }
 
-  const H = base + 54;
   const body = `${panel(W, H)}
-  ${head(ctx, W, 72, "audio-lines", "Tocando agora")}
   <g class="in" ${delay(0.1)}>${capa}</g>
   <g class="in" ${delay(0.2)}>${info}${prog}</g>
   <g class="in" ${delay(0.3)}>${bars}<g fill="${C.col}">${grid}</g>${peaks}${axis}</g>`;
@@ -707,16 +729,17 @@ linkCard("link-email", { title: "E-mail", sub: ["eduardoteixeiravirissimo", "@gm
 }
 
 // ======================================================================================
-// Rodapé: o © e o nome em letra de mão, e os pixels subindo do fundo.
+// Rodapé (100%, fino): o © e o nome em letra de mão, e os pixels subindo do fundo, fechando o
+// README como a faixa do topo abre.
 // ======================================================================================
 {
   const ctx = new Map();
-  const W = 1000, H = 240;
-  const strip = pixelStrip({ id: "pf", w: W, rows: 22, up: true, seed: 400, height: H });
+  const W = 1000, H = 84;
+  const strip = pixelStrip({ id: "pf", w: W, rows: 6, up: true, seed: 400, height: H });
+  const SY = 44, sx = PAD + 22;
   let body = `${panel(W, H)}<g clip-path="url(#fc)">${strip.svg}</g>`;
-  body += SANS.text(ctx, "©", PAD, 58, 16, { fill: C.mute });
-  const sx = PAD + 24;
-  body += `<g transform="rotate(-4 ${sx} 50)">${HAND.text(ctx, "Eduardo Viríssimo", sx, 62, 38, { fill: C.dim })}</g>`;
+  body += SANS.text(ctx, "©", PAD, SY - 4, 15, { fill: C.mute });
+  body += `<g transform="rotate(-3 ${sx} ${SY - 10})">${HAND.text(ctx, "Eduardo Viríssimo", sx, SY, 28, { fill: C.dim })}</g>`;
   write("panel-footer", W, H, {
     label: "© Eduardo Viríssimo.",
     body,
