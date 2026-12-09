@@ -383,7 +383,20 @@ function spiral({ cx, cy, RX, RY, tilt, W, H, fade: [F0, F1] }) {
   <mask id="spm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#spf)"/></mask>
   <linearGradient id="spx" gradientUnits="userSpaceOnUse" x1="${F0}" x2="${F1}" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff"/></linearGradient>
   <mask id="spl" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#spx)"/></mask>`;
-  const svg = `<g mask="url(#spl)"><g mask="url(#spm)"><g class="v" fill="#121216">${leds}</g></g></g>`;
+  // Matéria caindo: grãos de pixel entram pelo meio do disco e descem em espiral até sumir no
+  // miolo, girando no mesmo sentido dos braços. Cada um mora no plano do disco (a mesma inclinação e
+  // o mesmo achatamento), então a queda acompanha a elipse.
+  const pick = rng(4242);
+  let dust = "";
+  for (let i = 0; i < 16; i++) {
+    const a = r(pick() * 360), r0 = r(RX * (0.42 + pick() * 0.24));
+    dust += `<g transform="rotate(${a})"><g class="fall" style="animation-delay:-${r(pick() * 9)}s;animation-duration:${r(7 + pick() * 4)}s"><rect x="${r0}" y="-2" width="4" height="4" fill="#f4f4f1"/></g></g>`;
+  }
+  style += `
+    .fall { opacity: 0; animation: fall 9s cubic-bezier(.5,0,.85,.55) infinite; }
+    @keyframes fall { 0% { opacity: 0; transform: rotate(0deg) scale(1); } 12%, 78% { opacity: .85; } 100% { opacity: 0; transform: rotate(-420deg) scale(.05); } }`;
+  const disk = `<g transform="translate(${cx} ${cy}) rotate(${tilt}) scale(1 ${r((RY / RX) * 1000) / 1000})">${dust}</g>`;
+  const svg = `<g mask="url(#spl)"><g mask="url(#spm)"><g class="v" fill="#121216">${leds}</g>${disk}</g></g>`;
   return { svg, style, defs };
 }
 
@@ -736,12 +749,19 @@ const STACK_W = 620, MUSIC_W = 380;
   const SY = 47, sx = PAD + 22;
   let body = `${panel(W, H)}<g clip-path="url(#fc)">${strip.svg}</g>`;
   body += SANS.text(ctx, "©", PAD, SY - 4, 15, { fill: C.mute });
-  body += `<g transform="rotate(-3 ${sx} ${SY - 10})">${HAND.text(ctx, "Eduardo Viríssimo", sx, SY, 30, { fill: C.dim })}</g>`;
+  // A assinatura aparece da esquerda para a direita quando a página abre, como se fosse escrita na hora.
+  const sw = HAND.width("Eduardo Viríssimo", 30);
+  body += `<clipPath id="ink"><rect class="ink" x="${sx - 4}" y="${SY - 40}" width="${r(sw + 12)}" height="56"/></clipPath>`;
+  body += `<g clip-path="url(#ink)"><g transform="rotate(-3 ${sx} ${SY - 10})">${HAND.text(ctx, "Eduardo Viríssimo", sx, SY, 30, { fill: C.dim })}</g></g>`;
   write("panel-footer", W, H, {
     label: "© Eduardo Viríssimo.",
     body,
     ctx,
     defs: clipPanel("fc", W, H) + strip.defs,
-    style: strip.style,
+    style:
+      strip.style +
+      `
+    .ink { transform-box: fill-box; transform-origin: left center; animation: ink 2.6s cubic-bezier(.45,.05,.35,1) .8s backwards; }
+    @keyframes ink { from { transform: scaleX(0); } }`,
   });
 }
