@@ -372,9 +372,7 @@ function spiral({ cx, cy, RX, RY, tilt, W, H, fade: [F0, F1] }) {
     /* O LED acende no tom da faixa dele quando o braço passa e vai apagando atrás; o atraso anda com
        a fase, então o redemoinho gira e puxa para o centro, mais rápido por dentro. */
     .v rect[class] { animation: arm var(--t) linear infinite; animation-delay: calc(var(--ph) * var(--t) * -1); }
-    @keyframes arm { 0%, 10% { fill: var(--hi); } 26% { fill: var(--mid); } 44%, 100% { fill: #121216; } }
-    .core { animation: core 4s ease-in-out infinite alternate; }
-    @keyframes core { from { opacity: .5; } }`;
+    @keyframes arm { 0%, 10% { fill: var(--hi); } 26% { fill: var(--mid); } 44%, 100% { fill: #121216; } }`;
   for (let p = 0; p < PHASES; p++) style += `\n    .v .p${p} { --ph: ${r((((PHASES - p) % PHASES) / PHASES) * 1000) / 1000}; }`;
   BANDS.forEach((hi, b) => (style += `\n    .v .b${b} { --hi: ${hi}; --mid: ${b === 0 || b === BANDS.length - 1 ? "#1f1f24" : "#2e2e34"}; --t: ${SPIN(b)}s; }`));
 
@@ -384,9 +382,8 @@ function spiral({ cx, cy, RX, RY, tilt, W, H, fade: [F0, F1] }) {
   const defs = `<radialGradient id="spf" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${RX}" gradientTransform="rotate(${tilt} ${cx} ${cy}) translate(${cx} ${cy}) scale(1 ${r(k * 1000) / 1000}) translate(${-cx} ${-cy})"><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
   <mask id="spm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#spf)"/></mask>
   <linearGradient id="spx" gradientUnits="userSpaceOnUse" x1="${F0}" x2="${F1}" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff"/></linearGradient>
-  <mask id="spl" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#spx)"/></mask>
-  <radialGradient id="spc" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="70"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`;
-  const svg = `<circle class="core" cx="${cx}" cy="${cy}" r="70" fill="url(#spc)"/><g mask="url(#spl)"><g mask="url(#spm)"><g class="v" fill="#121216">${leds}</g></g></g>`;
+  <mask id="spl" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#spx)"/></mask>`;
+  const svg = `<g mask="url(#spl)"><g mask="url(#spm)"><g class="v" fill="#121216">${leds}</g></g></g>`;
   return { svg, style, defs };
 }
 
