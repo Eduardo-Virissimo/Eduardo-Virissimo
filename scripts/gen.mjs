@@ -407,11 +407,12 @@ function spiral({ cx, cy, RX, RY, tilt, W, H, fade: [F0, F1] }) {
   const LW = 724; // coluna do texto
   const TW = LW - PAD;
 
-  // Título: "Oi! Eu sou o Eduardo".
+  // Título: "Oi, prazer! Me chamo Eduardo".
   const H = 342; // a altura que a bola precisa para caber inteira abaixo da faixa
   let y = BAND + 52;
   const HS = 45;
-  const hi1 = "Oi! Eu sou o ";
+  const hi1 = "Oi, prazer! Me chamo ";
+  if (SERIF.width(hi1 + "Eduardo", HS) > TW) throw new Error("o título não cabe na coluna");
   let body = `<g class="in" ${delay(0.1)}>${SERIF.text(ctx, hi1, PAD, y, HS, { fill: C.dim })}${SERIF.text(ctx, "Eduardo", PAD + SERIF.width(hi1, HS), y, HS)}</g>`;
 
   // Quem eu sou e o que fiz, num parágrafo só.
@@ -453,7 +454,7 @@ function spiral({ cx, cy, RX, RY, tilt, W, H, fade: [F0, F1] }) {
   const strip = pixelStrip({ id: "px", w: W, rows: ROWS, seed: 0, height: H, drips: { 50: 0.36 } });
   const star = [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${-i * 8}" y="${-i * 4}" width="6" height="6" rx="1" fill="#fff" opacity="${r(1 - i * 0.17)}"/>`).join("");
   write("panel-intro", W, H, {
-    label: "Sobre mim. Oi! Eu sou o Eduardo, dev full stack de Florianópolis. Passei dois anos na UDESC criando e mantendo sistemas internos em PHP e JavaScript, do banco de dados até a tela. Formação: Tecnólogo em ADS (SESI SENAI, 2024 a 2026), Técnico em Desenvolvimento de Sistemas (SESI SENAI, 2022 a 2024), Curso.dev (em andamento).",
+    label: "Sobre mim. Oi, prazer! Me chamo Eduardo, dev full stack de Florianópolis. Passei dois anos na UDESC criando e mantendo sistemas internos em PHP e JavaScript, do banco de dados até a tela. Formação: Tecnólogo em ADS (SESI SENAI, 2024 a 2026), Técnico em Desenvolvimento de Sistemas (SESI SENAI, 2022 a 2024), Curso.dev (em andamento).",
     body: `${panel(W, H)}
   <g clip-path="url(#hc)"><g class="in">${bh.svg}</g><g mask="url(#hdm)">${strip.svg}<g class="star">${star}</g></g></g>
   ${body}`,
